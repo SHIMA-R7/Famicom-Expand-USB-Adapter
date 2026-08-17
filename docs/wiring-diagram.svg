@@ -52,7 +52,7 @@
   <text x="315" y="320" class="pin">D3 (TX, SoftwareSerial) -&gt; divider -&gt; Pico GP1 (RX)</text>
   <text x="315" y="350" class="pin">5V  -&gt; DA15 pin 15</text>
   <text x="315" y="370" class="pin">GND -&gt; DA15 pin 1, common GND</text>
-  <text x="315" y="400" class="note">UART 9600bps, 1 byte/event</text>
+  <text x="315" y="400" class="note">UART 57600bps, 1 byte/event</text>
   <text x="315" y="418" class="note">bit7 = press/release</text>
   <text x="315" y="436" class="note">bit6-0 = id (0-73)</text>
 
@@ -79,9 +79,12 @@
   <text x="775" y="255" class="pin">GP6 -&gt; Mode switch -&gt; GND (internal pull-up)</text>
   <text x="775" y="275" class="note">GP7 previously used, found flaky -</text>
   <text x="775" y="291" class="note">kept as spare / do not rely on it</text>
-  <text x="775" y="320" class="pin">USB -&gt; PC (HID Keyboard + Mouse)</text>
-  <text x="775" y="350" class="note">code.py + adafruit_hid library</text>
-  <text x="775" y="368" class="note">in CIRCUITPY/lib/adafruit_hid</text>
+  <text x="775" y="320" class="pin">USB -&gt; PC / phone via OTG (HID Keyboard + Mouse)</text>
+  <text x="775" y="340" class="pin">VBUS (pin 40) -&gt; Nano 5V pin (optional, see below)</text>
+  <text x="775" y="370" class="note">code.py + adafruit_hid library</text>
+  <text x="775" y="388" class="note">in CIRCUITPY/lib/adafruit_hid</text>
+  <text x="775" y="406" class="note">boot.py: hold mode switch while</text>
+  <text x="775" y="422" class="note">plugging in = HID-only (phone) mode</text>
 
   <!-- LEDs + switch block -->
   <rect x="1060" y="150" width="220" height="260" class="box" rx="6"/>
@@ -106,5 +109,13 @@
   <line x1="710" y1="290" x2="760" y2="150" class="wire"/>
   <line x1="1000" y1="200" x2="1060" y2="205" class="wire"/>
 
-  <text x="20" y="560" class="note">Full pin tables and protocol details: see README.md and docs/pinout.md</text>
+  <!-- optional VBUS power feed for single-cable / OTG use -->
+  <line x1="880" y1="540" x2="880" y2="600" class="wire-5v" stroke-dasharray="6 4"/>
+  <line x1="880" y1="600" x2="410" y2="600" class="wire-5v" stroke-dasharray="6 4"/>
+  <line x1="410" y1="600" x2="410" y2="540" class="wire-5v" stroke-dasharray="6 4"/>
+  <text x="410" y="626" class="note">Optional: Pico VBUS (pin 40) -&gt; Nano 5V pin. Powers Nano + keyboard + SFC ports</text>
+  <text x="410" y="642" class="note">from the Pico's cable alone (needed for phone/OTG use, where there is only one port).</text>
+  <text x="410" y="658" class="note">With this wire, do not plug both USB connectors into different hosts at the same time.</text>
+
+  <text x="20" y="700" class="note">Full pin tables and protocol details: see README.md and docs/pinout.md</text>
 </svg>

@@ -64,9 +64,62 @@ mutually exclusive, since both plug into the single J1 socket.
 | GP4 | NumLock indicator LED (mirrors host lock state) |
 | GP5 | Shift indicator LED |
 | GP6 | Mode switch (push button to GND) |
+| VBUS (pin 40) | Optional: 5V feed to Nano 5V pin (single-cable phone/OTG use) |
 
 GP7 was tried for the mode switch earlier and turned out to be flaky; GP6 is
 the pin currently in use (see main README for history).
+
+GP6 is read twice for two different purposes: `boot.py` samples it once at
+power-up (held down = phone/OTG USB mode), then `code.py` uses it at runtime as
+the keyboard/Zapper mode toggle.
+
+## USB power and smartphone (OTG) operation
+
+By default the Nano and the Pico each have their own USB cable to the host, and
+the `+5V` net (Nano 5V pin / DA15 pin 15 / SFC ports pin 1) is fed from the
+Nano's own USB.
+
+A phone has a single port, so for OTG use add one wire:
+
+```
+Pico VBUS (pin 40) ------------------ Nano 5V pin
+```
+
+The Pico's USB then powers everything (Pico, Nano, keyboard, SFC ports) through
+the existing `+5V` net, and only the Pico's cable goes to the phone. Notes:
+
+- Feed the Nano's **5V pin** (regulator output), not VIN - 5V into VIN drops
+  below what the ATmega/keyboard need.
+- With this wire in place, never connect the Nano's USB and the Pico's USB to
+  two different hosts at once (two host VBUS rails fighting). Unplug the Pico
+  before reflashing the Nano.
+- Estimated total draw: ~25mA (Pico) + ~20mA (Nano) + accessories, i.e. roughly
+  100-200mA - within the ~500mA an OTG host normally supplies. On phones with
+  a stingy OTG port, enumeration can fail outright; use a self-powered OTG hub
+  instead (it also avoids draining the phone battery).
+
+## USB device configuration (`boot.py`)
+
+| Mode | Entered by | USB interfaces exposed |
+|---|---|---|
+| PC (default) | plug in normally | HID + MSC (`CIRCUITPY`) + CDC serial |
+| Phone / OTG | hold the GP6 mode switch while plugging in | HID only (keyboard + mouse) |
+
+Phone mode calls `storage.disable_usb_drive()`, `usb_cdc.disable()` and
+`usb_hid.enable((KEYBOARD, MOUSE))`, so the adapter enumerates as a plain USB
+keyboard + mouse. Some phones only bind the first interface of a composite
+device, and Android otherwise pops up a storage notification for `CIRCUITPY`.
+All 4 LEDs light for 0.5s at boot to confirm phone mode was entered.
+`code.py` detects the mode with `usb_cdc.console is None` and starts at the
+phone mouse gain (6x) instead of the desktop one (12x).
+
+In phone mode `CIRCUITPY` is not mounted and `print()` output goes nowhere -
+reconnect to a PC without holding the switch to edit `code.py`.
+
+Hosts that never send keyboard LED output reports (phones do not) leave the
+CapsLock/NumLock indicator LEDs dark. HID writes while USB is disconnected or
+suspended are dropped silently, and any held-key bookkeeping is cleared when
+the connection state changes.
 
 ## Nano <-> Pico UART level shift
 
@@ -96,7 +149,8 @@ bit6-0: id (0-73)
 - id 72: Zapper trigger
 - id 73: Zapper sensor
 
-Baud rate: fixed at 9600bps.
+Baud rate: fixed at 57600bps (raised from 9600 once the SFC mouse was added -
+each mouse update needs 4 bytes and 9600 could not keep up).
 
 ## Key map (id -> key)
 
