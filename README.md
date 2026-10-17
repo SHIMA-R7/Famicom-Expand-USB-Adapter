@@ -216,3 +216,7 @@ Pico側がザッパーモード(GP6のスイッチ)になっていないと反�
 [https://www.nesdev.org/wiki/Family_BASIC_Keyboard]
 [https://nesmd.nomaki.jp/nes2.html]
 ファミコンに関するすべてのハッカーに感謝を表します。
+
+## PicoなしのWindows用USBマウスブリッジ（2026-10-18）
+
+Nanoの既存機能とPico向け通信を維持したまま、NanoのUSBシリアルからSFCマウスをPC入力へ変換するオプションを追加。[接続・使い方・互換性](docs/nano-usb-mouse.md)。Picoを戻すときの配線変更やPicoファーム更新は不要。

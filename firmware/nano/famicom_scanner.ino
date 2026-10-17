@@ -1,4 +1,5 @@
 #include <SoftwareSerial.h>
+#include "usb_mouse_bridge.h"
 
 const int OUT0 = 5;
 const int OUT1 = 6;
@@ -162,6 +163,10 @@ void processSFCPort(uint32_t report, uint8_t buttonBaseId, uint8_t mouseId,
     uint8_t newButtons = 0;
     if (byte1 & 0x40) newButtons |= 0x01; // Left  (実機確認済み)
     if (byte1 & 0x80) newButtons |= 0x02; // Right (実機確認済み)
+    // Optional USB mirror; the original toPico byte stream below is untouched.
+    usbMouseReport(mouseId == SFC1_MOUSE_ID ? 1 : 2, true, newButtons,
+      (byte3 & 0x80) ? -(int8_t)(byte3 & 0x7F) : (int8_t)(byte3 & 0x7F),
+      (byte2 & 0x80) ? -(int8_t)(byte2 & 0x7F) : (int8_t)(byte2 & 0x7F));
     bool changed = (newButtons != mouseButtons);
     if (dx_or_dy_nonzero(byte2, byte3) || changed || (force && newButtons != 0)) {
       int8_t dy = (byte2 & 0x80) ? -(int8_t)(byte2 & 0x7F) : (int8_t)(byte2 & 0x7F);
@@ -173,6 +178,7 @@ void processSFCPort(uint32_t report, uint8_t buttonBaseId, uint8_t mouseId,
       mouseButtons = newButtons;
     }
   } else {
+    usbMouseReport(mouseId == SFC1_MOUSE_ID ? 1 : 2, false, 0, 0, 0);
     // 標準パッドレポート(先頭16bit: B Y Select Start Up Down Left Right | A X L R 0 0 0 0)
     if (isMouse) {
       // マウスモードから切り替わった瞬間、マウスボタンを強制解放
@@ -245,6 +251,7 @@ void scanSFC() {
 
 void setup() {
   toPico.begin(57600);
+  usbMouseBegin();
   pinMode(OUT0, OUTPUT);
   pinMode(OUT1, OUTPUT);
   pinMode(OUT2, OUTPUT);
@@ -264,6 +271,7 @@ void setup() {
 }
 
 void loop() {
+  usbMousePoll();
   scanKeyboard();
   scanZapper();
   scanSFC();
